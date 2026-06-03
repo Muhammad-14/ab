@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>University Quiz System</title>
+<!-- LiveKit Client SDK -->
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh}
+  .hidden{display:none!important}
+
+  .topbar{background:#1a56a0;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+  .topbar-title{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .topbar-sub{font-size:12px;opacity:0.8;margin-top:2px}
+
+  .tabs{display:flex;background:#fff;border-bottom:1px solid #e2e8f0}
+  .tab{padding:10px 18px;font-size:13px;cursor:pointer;color:#64748b;border-bottom:2px solid transparent;transition:all 0.15s;font-weight:500}
+  .tab.active{color:#1a56a0;border-bottom-color:#1a56a0}
+  .tab:hover:not(.active){background:#f8fafc;color:#1e293b}
+
+  .body{padding:18px;max-width:900px;margin:0 auto}
+
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px}
+  .card-title{font-size:14px;font-weight:600;color:#1e293b;margin-bottom:14px}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:#f8fafc;border-radius:10px;padding:12px;text-align:center;border:1px solid #e2e8f0}
+  .stat-n{font-size:24px;font-weight:700;color:#1e293b}
+  .stat-l{font-size:11px;color:#64748b;margin-top:2px}
+
+  .field{margin-bottom:12px}
+  label{font-size:12px;color:#64748b;display:block;margin-bottom:4px;font-weight:500}
+  input,select,textarea{width:100%;font-size:13px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#1e293b;outline:none;font-family:inherit}
+  input:focus,select:focus,textarea:focus{border-color:#1a56a0;box-shadow:0 0 0 3px rgba(26,86,160,0.1)}
+  textarea{resize:vertical;min-height:70px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  .btn{font-size:13px;padding:8px 16px;border-radius:8px;cursor:pointer;border:1px solid #e2e8f0;background:#fff;color:#1e293b;font-weight:500;transition:all 0.15s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{background:#f1f5f9}
+  .btn-blue{background:#1a56a0;color:#fff;border-color:#1a56a0}
+  .btn-blue:hover{background:#164888}
+  .btn-green{background:#15803d;color:#fff;border-color:#15803d}
+  .btn-green:hover{background:#166534}
+  .btn-red{background:#dc2626;color:#fff;border-color:#dc2626}
+  .btn-sm{padding:5px 12px;font-size:12px}
+  .btn-xs{padding:3px 8px;font-size:11px}
+  .w100{width:100%}
+
+  .tbl-wrap{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{text-align:left;padding:8px 10px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;font-size:12px;background:#f8fafc}
+  .tbl td{padding:9px 10px;border-bottom:1px solid #f1f5f9;color:#1e293b;vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl tr:hover td{background:#f8fafc}
+
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500;display:inline-block}
+  .b-green{background:#dcfce7;color:#166534}
+  .b-blue{background:#dbeafe;color:#1e40af}
+  .b-red{background:#fee2e2;color:#991b1b}
+  .b-gray{background:#f1f5f9;color:#475569}
+  .b-amber{background:#fef3c7;color:#92400e}
+
+  .prog-bar{height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden}
+  .prog-fill{height:5px;background:#1a56a0;border-radius:3px;transition:width 0.3s}
+
+  .link-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px}
+  .link-text{font-size:13px;color:#1e40af;font-family:monospace;flex:1;word-break:break-all}
+
+  .q-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px}
+
+  .warn{background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;font-size:13px;color:#92400e;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+
+  .opt-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;cursor:pointer;transition:all 0.15s}
+  .opt-row:hover{background:#f8fafc;border-color:#94a3b8}
+  .opt-row.sel{background:#eff6ff;border-color:#93c5fd}
+  .opt-row label{font-size:14px;color:#1e293b;cursor:pointer;flex:1;margin:0}
+  .opt-row input[type=radio]{cursor:pointer;accent-color:#1a56a0}
+
+  .result-center{text-align:center;padding:30px 20px}
+  .result-big{font-size:52px;font-weight:700;color:#1a56a0}
+  .res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+
+  .timer{font-size:18px;font-weight:700;color:#dc2626;font-family:monospace}
+
+  .login-wrap{max-width:380px;margin:50px auto;padding:0 16px}
+
+  .notif{position:fixed;top:20px;right:20px;background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:300px}
+  .notif.show{opacity:1}
+
+  .cheat-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(220,38,38,0.96);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:20px}
+  .cheat-modal.show{display:flex}
+  .cheat-modal h2{color:#fff;font-size:22px}
+  .cheat-modal p{color:rgba(255,255,255,0.85);font-size:14px;max-width:320px;line-height:1.6}
+
+  /* LiveKit token setup card */
+  .lk-setup{background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:16px;margin-bottom:16px;font-size:13px;color:#664d03}
+  .lk-setup b{display:block;margin-bottom:8px;font-size:14px}
+  .lk-setup input{margin-top:6px;font-family:monospace;font-size:12px}
+
+  video{transform:scaleX(-1)}
+
+  @media(max-width:600px){
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+    .grid2{grid-template-columns:1fr}
+    .body{padding:12px}
+  }
+</style>
+</head>
+<body>
+
+<div class="notif" id="notif"></div>
+
+<div class="cheat-modal" id="cheat-modal">
+  <div style="font-size:48px">🚨</div>
+  <h2>Quiz Auto-Submit Ho Gai!</h2>
+  <p>Aap ne tab ya app switch kiya. Anti-cheat system ne aapka quiz automatically submit kar diya.</p>
+  <p style="color:rgba(255,255,255,0.7);font-size:13px">Aapka result teacher ke dashboard mein show ho gaya hai.</p>
+</div>
+
+<!-- ========== LOGIN PAGE ========== -->
+<div id="pg-login">
+  <div style="background:#1a56a0;padding:30px 20px;text-align:center;color:#fff">
+    <div style="font-size:26px;font-weight:700;margin-bottom:4px">🎓 University Quiz</div>
+    <div style="font-size:13px;opacity:0.8">Online Exam Portal</div>
+  </div>
+  <div class="login-wrap">
+    <div class="card">
+      <input type="hidden" id="l-role" value="student"/>
+      <div class="field" id="l-code-row">
+        <label>Quiz Code (teacher ne diya)</label>
+        <input id="l-code" placeholder="e.g. CS101-MID-472" style="text-transform:uppercase"/>
+      </div>
+      <div class="field">
+        <label>Poora Naam</label>
+        <input id="l-name" placeholder="Apna naam likhein"/>
+      </div>
+      <div class="field">
+        <label>Roll Number / Employee ID</label>
+        <input id="l-id" placeholder="e.g. SP21-BCS-001"/>
+      </div>
+      <button class="btn btn-blue w100" onclick="doLogin()" style="justify-content:center;padding:10px">Daakhil Hoon</button>
+      <div id="login-err" style="color:#dc2626;font-size:12px;margin-top:8px;text-align:center"></div>
+      <div style="text-align:right;margin-top:10px">
+        <span onclick="document.getElementById('l-role').value='teacher';document.getElementById('l-code-row').classList.add('hidden');alert('Teacher mode active! Ab apni Details likh kar login karein.');"
+              style="font-size:10px;color:#cbd5e1;cursor:pointer;user-select:none">⚙️ Admin</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TEACHER PAGE ========== -->
+<div id="pg-teacher" class="hidden">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">👨‍🏫 Teacher Dashboard</div>
+      <div class="topbar-sub" id="t-welcome"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge b-blue" id="t-live-badge" style="font-size:12px">0 live</span>
+      <button class="btn btn-sm" onclick="logout()" style="color:#fff;border-color:rgba(255,255,255,0.4);background:transparent">Logout</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" id="tt-q" onclick="tTab('q')">Questions</div>
+    <div class="tab" id="tt-setup" onclick="tTab('setup')">Quiz Setup</div>
+    <div class="tab" id="tt-lk" onclick="tTab('lk')">LiveKit Setup</div>
+    <div class="tab" id="tt-monitor" onclick="tTab('monitor')">Live Monitor</div>
+    <div class="tab" id="tt-results" onclick="tTab('results')">Results</div>
+  </div>
+  <div class="body">
+
+    <!-- QUESTIONS TAB -->
+    <div id="tp-q">
+      <div class="card">
+        <div class="card-title">❓ Naya Question Add Karein</div>
+        <div class="field"><label>Question</label><textarea id="q-txt" placeholder="Question yahan likhein..."></textarea></div>
+        <div class="grid2">
+          <div class="field"><label>Option A</label><input id="qa" placeholder="Option A"/></div>
+          <div class="field"><label>Option B</label><input id="qb" placeholder="Option B"/></div>
+          <div class="field"><label>Option C</label><input id="qc" placeholder="Option C"/></div>
+          <div class="field"><label>Option D</label><input id="qd" placeholder="Option D"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Sahi Jawab</label>
+            <select id="q-ans">
+              <option value="a">A</option><option value="b">B</option>
+              <option value="c">C</option><option value="d">D</option>
+            </select>
+          </div>
+          <div class="field"><label>Marks</label><input type="number" id="q-marks" value="1" min="1" max="20"/></div>
+        </div>
+        <button class="btn btn-blue" onclick="addQuestion()">Question Add Karein</button>
+      </div>
+      <div id="q-list"><div style="font-size:13px;color:#64748b;padding:8px 0">Koi question nahi. Upar se add karein.</div></div>
+    </div>
+
+    <!-- SETUP TAB -->
+    <div id="tp-setup" class="hidden">
+      <div class="card">
+        <div class="card-title">⚙️ Quiz Settings</div>
+        <div class="field"><label>Quiz ka Naam</label><input id="qi-title" placeholder="e.g. Mid-Term CS101 - Fall 2025"/></div>
+        <div class="grid2">
+          <div class="field"><label>Time Limit (minutes)</label><input type="number" id="qi-time" value="30" min="1"/></div>
+          <div class="field"><label>Passing Percentage (%)</label><input type="number" id="qi-pass" value="50" min="0" max="100"/></div>
+        </div>
+        <div class="field"><label>Anti-Cheat</label>
+          <select id="qi-ac">
+            <option value="on">On - Tab/App switch se auto-submit</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+        <button class="btn btn-blue" onclick="generateQuiz()">📋 Quiz Link Generate Karein</button>
+      </div>
+      <div class="card hidden" id="link-card">
+        <div class="card-title">🔗 Students Ko Bhejein</div>
+        <div style="margin-bottom:10px">
+          <div style="font-size:12px;color:#64748b;margin-bottom:6px;font-weight:500">Quiz Code:</div>
+          <div class="link-box">
+            <div class="link-text" id="gen-code"></div>
+            <button class="btn btn-sm btn-blue" onclick="copyCode()">Copy</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:12px">
+          Yeh code WhatsApp ya email pe students ko bhejein.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-green" onclick="startQuiz()" id="btn-start">🚀 Quiz Shuru Karein</button>
+          <button class="btn btn-red btn-sm hidden" onclick="forceSubmitAll()" id="btn-force">Force Submit All</button>
+        </div>
+        <div id="quiz-status-bar" style="margin-top:10px;font-size:12px;color:#64748b"></div>
+      </div>
+    </div>
+
+    <!-- ===== LIVEKIT SETUP TAB ===== -->
+    <div id="tp-lk" class="hidden">
+      <div class="card" style="background:#f0fdf4;border-color:#86efac">
+        <div class="card-title" style="color:#15803d">✅ LiveKit Credentials — Already Set Hain!</div>
+        <div style="font-size:13px;color:#166534;line-height:2">
+          <b>WebSocket URL:</b> <code style="background:#dcfce7;padding:2px 8px;border-radius:4px">wss://quiz-4ad04-134lz7vp.livekit.cloud</code><br>
+          <b>API Key:</b> <code style="background:#dcfce7;padding:2px 8px;border-radius:4px">APINcA42z6st5JU</code><br>
+          <b>API Secret:</b> <code style="background:#dcfce7;padding:2px 8px;border-radius:4px">••••••••••••••••••••••</code>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:#15803d;background:#dcfce7;border-radius:8px;padding:10px">
+          🎥 Students ke join hone par camera automatically stream hogi. Koi extra setup nahi chahiye.
+        </div>
+      </div>
+      <div class="card" style="background:#fffbeb;border-color:#fcd34d">
+        <div class="card-title" style="color:#92400e">ℹ️ Token System Kaise Kaam Karta Hai</div>
+        <div style="font-size:13px;color:#78350f;line-height:1.8">
+          • Har student ke liye ek <b>JWT token</b> browser mein hi generate hota hai<br>
+          • Token mein student ka identity aur room name hota hai<br>
+          • LiveKit Cloud is token se student ki camera allow karta hai<br>
+          • Teacher ka token <b>subscribe-only</b> hota hai (sirf dekh sakta hai)<br>
+          • Student ka token <b>publish</b> hota hai (stream karta hai)
+        </div>
+      </div>
+      <div id="lk-save-msg" style="font-size:13px;color:#15803d;margin-top:8px"></div>
+    </div>
+
+    <!-- MONITOR TAB -->
+    <div id="tp-monitor" class="hidden">
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-n" id="ms-join">0</div><div class="stat-l">Joined</div></div>
+        <div class="stat"><div class="stat-n" id="ms-live" style="color:#15803d">0</div><div class="stat-l">Quiz Mein</div></div>
+        <div class="stat"><div class="stat-n" id="ms-done" style="color:#1a56a0">0</div><div class="stat-l">Submit</div></div>
+        <div class="stat"><div class="stat-n" id="ms-cheat" style="color:#dc2626">0</div><div class="stat-l">Cheating 🚨</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div class="card-title" style="margin:0">👁️ Live Student Activity</div>
+          <span class="timer" id="t-timer-display" style="font-size:14px"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Naam</th><th>Roll No</th><th>Join Time</th><th>Status</th><th style="min-width:100px">Progress</th><th>Score</th></tr></thead>
+            <tbody id="mon-body"><tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b">Koi student abhi join nahi kiya...</td></tr></tbody>
+          </table>
+        </div>
+        <div style="margin-top:20px">
+          <h3 style="font-size:14px;font-weight:600;color:#1e293b;margin-bottom:10px">🎥 Live Student Cameras (LiveKit)</h3>
+          <div id="teacher-video-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:10px;background:#0f172a;border-radius:8px;border:1px solid #1e3a5f;min-height:120px">
+            <div style="color:#94a3b8;font-size:12px;padding:10px;grid-column:1/-1">⏳ Students ke join hone ka intezaar hai...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS TAB -->
+    <div id="tp-results" class="hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div class="card-title" style="margin:0">📊 Results + Attendance</div>
+          <button class="btn btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Naam</th><th>Roll No</th><th>Score</th><th>Percentage</th><th>Result</th><th>Submit Reason</th><th>Waqt</th></tr></thead>
+            <tbody id="res-body"><tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b">Koi submission nahi</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== STUDENT PAGE ========== -->
+<div id="pg-student" class="hidden">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">✍️ Quiz Portal</div>
+      <div class="topbar-sub" id="s-info-bar"></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="timer" id="s-timer">--:--</span>
+    </div>
+  </div>
+  <div class="body" style="max-width:600px">
+
+    <!-- WAITING -->
+    <div id="sp-wait">
+      <div class="card" style="text-align:center;padding:36px 20px">
+        <div style="font-size:40px;margin-bottom:12px">⏳</div>
+        <div style="font-size:16px;font-weight:600;color:#1e293b;margin-bottom:6px">Aap Successfully Join Ho Gaye!</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:16px">Teacher ke quiz shuru karne ka intezaar karein...</div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 16px;display:inline-block;font-size:13px;color:#475569" id="sp-myinfo"></div>
+        <div style="margin-top:16px;font-size:12px;color:#94a3b8">Yeh page khula rakhen - quiz shuru hote hi apne aap start ho jaegi</div>
+      </div>
+      <div style="margin-top:12px;border-radius:10px;overflow:hidden;background:#000;border:2px solid #334155;position:relative">
+        <div id="student-video-container" style="width:100%;height:180px;background:#0f172a;display:flex;align-items:center;justify-content:center">
+          <div style="color:#64748b;font-size:12px">📷 Camera shuru ho rahi hai...</div>
+        </div>
+        <div style="position:absolute;top:6px;left:8px;background:rgba(220,38,38,0.85);color:#fff;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600">🔴 LIVE PROCTORING</div>
+      </div>
+      <div id="debug-box" style="background:#1e293b;color:#fff;border-radius:10px;padding:14px;margin-top:12px;font-size:11px;font-family:monospace;line-height:1.8">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <div style="font-weight:bold;color:#94a3b8">📡 LiveKit Cloud Status:</div>
+          <button onclick="document.getElementById('dbg-1').innerHTML='Cleared...';" style="font-size:10px;padding:2px 8px;background:#334155;color:#94a3b8;border:none;border-radius:4px;cursor:pointer">Clear</button>
+        </div>
+        <div id="dbg-1" style="max-height:180px;overflow-y:auto">🔄 LiveKit Cloud initialize ho raha hai...</div>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="sp-quiz" class="hidden">
+      <div class="warn">⚠️ Anti-cheat active - Tab ya app switch karna auto-submit karega!</div>
+      <div id="student-video-container-quiz" style="width:100%;height:130px;margin-bottom:12px;border-radius:8px;overflow:hidden;background:#000;border:1px solid #e2e8f0"></div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="font-size:13px;color:#64748b;font-weight:500" id="sp-qnum">Q 1 / ?</div>
+          <span class="timer" id="sp-timer2" style="font-size:14px">--:--</span>
+        </div>
+        <div class="prog-bar" style="margin-bottom:16px"><div class="prog-fill" id="sp-prog" style="width:0%"></div></div>
+        <div style="font-size:15px;font-weight:600;color:#1e293b;margin-bottom:16px;line-height:1.5" id="sp-qtxt">Loading...</div>
+        <div id="sp-opts"></div>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-sm" id="sp-prev" onclick="prevQ()" style="display:none">⬅️ Pehla</button>
+          <button class="btn btn-sm btn-blue" id="sp-next" onclick="nextQ()">Agla ➡️</button>
+          <button class="btn btn-sm btn-green hidden" id="sp-sub" onclick="submitQuiz('khud')">✅ Quiz Submit Karein</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="sp-result" class="hidden">
+      <div class="card">
+        <div class="result-center">
+          <div style="font-size:13px;color:#64748b;margin-bottom:8px">Aapka Result</div>
+          <div class="result-big" id="sr-score">0/0</div>
+          <div style="font-size:14px;color:#64748b;margin-top:4px">Total Marks</div>
+          <div style="font-size:28px;font-weight:700;margin-top:12px" id="sr-pct">0%</div>
+          <div style="font-size:15px;font-weight:600;margin-top:6px" id="sr-pass"></div>
+          <div class="res-grid">
+            <div class="stat"><div class="stat-n" id="sr-c" style="color:#15803d">0</div><div class="stat-l">Sahi</div></div>
+            <div class="stat"><div class="stat-n" id="sr-w" style="color:#dc2626">0</div><div class="stat-l">Galat</div></div>
+            <div class="stat"><div class="stat-n" id="sr-s" style="color:#64748b">0</div><div class="stat-l">Chhor Diye</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FIREBASE + LIVEKIT SCRIPT ========== -->
+<script src="https://cdn.jsdelivr.net/npm/jose@5.2.3/dist/browser/index.min.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+  import { getDatabase, ref, set, update, onValue, push, remove, get } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCyKsT-TpYR9h8u8t2V5IvFqTnXUunXlv0",
+    authDomain: "quiz-4ad04.firebaseapp.com",
+    projectId: "quiz-4ad04",
+    storageBucket: "quiz-4ad04.firebasestorage.app",
+    messagingSenderId: "153419127611",
+    appId: "1:153419127611:web:8513f0e63b6b4eb5e7b51e",
+    measurementId: "G-J9SFR5P90V",
+    databaseURL: "https://quiz-4ad04-default-rtdb.firebaseio.com"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // ===== LIVEKIT CONFIG (hardcoded) =====
+  const LIVEKIT_CREDENTIALS = {
+    url:    "wss://quiz-4ad04-134lz7vp.livekit.cloud",
+    apiKey: "APINcA42z6st5JU",
+    secret: "eU4WSIXJuGWFB3r5Am9ZNuuYaIwGWvzzKfAd2Bu8dRA"
+  };
+
+  function getLKConfig() {
+    return LIVEKIT_CREDENTIALS;
+  }
+
+  window.saveLiveKitConfig = function() {
+    document.getElementById('lk-save-msg').innerText = "✅ Credentials already hardcoded hain — koi change ki zaroorat nahi!";
+  }
+
+  // ===== JWT TOKEN GENERATOR (LiveKit ke liye) =====
+  // LiveKit JWT: HS256, payload mein video grants
+  async function generateLiveKitToken(identity, roomName, isPublisher) {
+    const cfg = getLKConfig();
+    if (!cfg.apiKey || !cfg.secret) {
+      dbg("⚠️ LiveKit API Key/Secret set nahi! 'LiveKit Setup' tab mein jayein.");
+      return null;
+    }
+
+    try {
+      // jose library se JWT banate hain
+      const { SignJWT } = window.jose || {};
+      if (!SignJWT) {
+        // Fallback: manual JWT via WebCrypto
+        return await buildJWTManual(cfg.apiKey, cfg.secret, identity, roomName, isPublisher);
+      }
+      const secret = new TextEncoder().encode(cfg.secret);
+      const token = await new SignJWT({
+        sub: identity,
+        iss: cfg.apiKey,
+        video: isPublisher
+          ? { roomJoin: true, room: roomName, canPublish: true, canSubscribe: false }
+          : { roomJoin: true, room: roomName, canPublish: false, canSubscribe: true },
+        metadata: identity
+      })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime("6h")
+        .sign(secret);
+      return token;
+    } catch(e) {
+      dbg("Token generate error: " + e.message);
+      return await buildJWTManual(cfg.apiKey, cfg.secret, identity, roomName, isPublisher);
+    }
+  }
+
+  // Manual JWT via WebCrypto (jose fallback)
+  async function buildJWTManual(apiKey, secret, identity, roomName, isPublisher) {
+    const header = { alg: "HS256", typ: "JWT" };
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+      sub: identity,
+      iss: apiKey,
+      iat: now,
+      exp: now + 21600,
+      video: isPublisher
+        ? { roomJoin: true, room: roomName, canPublish: true, canSubscribe: false }
+        : { roomJoin: true, room: roomName, canPublish: false, canSubscribe: true },
+      metadata: identity
+    };
+
+    const encode = (obj) => btoa(JSON.stringify(obj)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+    const headerB64 = encode(header);
+    const payloadB64 = encode(payload);
+    const sigInput = `${headerB64}.${payloadB64}`;
+
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const sigBuffer = await crypto.subtle.sign("HMAC", keyMaterial, new TextEncoder().encode(sigInput));
+    const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sigBuffer))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+    return `${sigInput}.${sigB64}`;
+  }
+
+  // ===== STATE =====
+  let currentUser = null;
+  let currentQuizCode = "";
+  let quizSettings = null;
+  let questionsList = [];
+  let currentQuestionIndex = 0;
+  let studentAnswers = {};
+  let quizTimerInterval = null;
+  let livekitRoom = null;
+
+  function dbg(msg) {
+    const box = document.getElementById('dbg-1');
+    if (box) box.innerHTML += '<br>⏱️ ' + msg;
+    console.log(msg);
+  }
+
+  // ===== TABS =====
+  window.tTab = function(tabName) {
+    ['q','setup','lk','monitor','results'].forEach(t => {
+      document.getElementById('tp-' + t).classList.add('hidden');
+      document.getElementById('tt-' + t).classList.remove('active');
+    });
+    document.getElementById('tp-' + tabName).classList.remove('hidden');
+    document.getElementById('tt-' + tabName).classList.add('active');
+
+
+    if (tabName === 'monitor' && currentQuizCode && !window._monitorListenerActive) {
+      window._monitorListenerActive = true;
+      listenToLiveMonitor();
+    }
+  }
+
+  function showNotif(msg) {
+    const n = document.getElementById('notif');
+    n.innerText = msg; n.classList.add('show');
+    setTimeout(() => n.classList.remove('show'), 3000);
+  }
+
+  window.logout = function() { location.reload(); }
+
+  // ===== LOGIN =====
+  window.doLogin = function() {
+    const role = document.getElementById('l-role').value;
+    const name = document.getElementById('l-name').value.trim();
+    const id = document.getElementById('l-id').value.trim();
+    const code = document.getElementById('l-code').value.trim().toLowerCase();
+    const errEl = document.getElementById('login-err');
+
+    if (!name || !id) { errEl.innerText = "Tamam fields lazmi pur karein!"; return; }
+    errEl.innerText = "";
+    currentUser = { role, name, id };
+
+    if (role === 'teacher') {
+      document.getElementById('pg-login').classList.add('hidden');
+      document.getElementById('pg-teacher').classList.remove('hidden');
+      document.getElementById('t-welcome').innerText = "KhushAamdeed, " + name;
+      currentQuizCode = id + "-" + Math.floor(100 + Math.random() * 900);
+      document.getElementById('gen-code').innerText = currentQuizCode;
+      loadTeacherQuestions();
+    } else {
+      if (!code) { errEl.innerText = "Quiz Code likhna zaroori hai!"; return; }
+      get(ref(db, `quizzes/${code}/settings`)).then(snap => {
+        if (!snap.exists()) { errEl.innerText = "Ghalt Quiz Code!"; return; }
+        const settings = snap.val();
+        if (settings.status === 'ended') { errEl.innerText = "Yeh quiz khatam ho chuki hai!"; return; }
+
+        const deviceLock = localStorage.getItem("quiz_submitted_" + code) === "true";
+        get(ref(db, `quizzes/${code}/students/${id}`)).then(stSnap => {
+          const isSubmitted = stSnap.exists() && stSnap.val().status === 'submitted';
+          if (deviceLock || isSubmitted) {
+            errEl.style.color = "#b45309";
+            errEl.innerText = "Aap pehle test de chuke hain. Teacher se Approval ka intezar karein...";
+            update(ref(db, `quizzes/${code}/approvalRequests/${id}`), { name, status: "pending" });
+            onValue(ref(db, `quizzes/${code}/approvalRequests/${id}`), approvalSnap => {
+              if (approvalSnap.exists() && approvalSnap.val().status === "approved") {
+                localStorage.removeItem("quiz_submitted_" + code);
+                currentQuizCode = code;
+                joinQuizAsStudent();
+              }
+            });
+            return;
+          }
+          currentQuizCode = code;
+          joinQuizAsStudent();
+        });
+      });
+    }
+  }
+
+  // ===== TEACHER QUESTIONS =====
+  window.addQuestion = function() {
+    const txt = document.getElementById('q-txt').value.trim();
+    const a = document.getElementById('qa').value.trim();
+    const b = document.getElementById('qb').value.trim();
+    const c = document.getElementById('qc').value.trim();
+    const d = document.getElementById('qd').value.trim();
+    const ans = document.getElementById('q-ans').value;
+    const marks = parseInt(document.getElementById('q-marks').value) || 1;
+    if (!txt || !a || !b || !c || !d) { showNotif("Sawal aur tamam options likhna lazmi hain!"); return; }
+    push(ref(db, `quizzes/${currentQuizCode}/questions`), { txt, a, b, c, d, ans, marks }).then(() => {
+      showNotif("Sawal kamyabi se add ho gaya!");
+      document.getElementById('q-txt').value = "";
+      ['qa','qb','qc','qd'].forEach(id => document.getElementById(id).value = "");
+    });
+  }
+
+  function loadTeacherQuestions() {
+    onValue(ref(db, `quizzes/${currentQuizCode}/questions`), snap => {
+      const listDiv = document.getElementById('q-list');
+      listDiv.innerHTML = "";
+      if (!snap.exists()) { questionsList = []; listDiv.innerHTML = '<div style="font-size:13px;color:#64748b;padding:8px 0">Koi question nahi. Upar se add karein.</div>'; return; }
+      questionsList = [];
+      const data = snap.val();
+      let index = 1;
+      for (let key in data) {
+        const q = data[key]; q.id = key; questionsList.push(q);
+        const card = document.createElement('div');
+        card.className = 'q-card';
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div><strong>Q${index}:</strong> ${q.txt}<br><small style="color:#64748b">A: ${q.a} | B: ${q.b} | C: ${q.c} | D: ${q.d} | ✅ ${q.ans.toUpperCase()}</small></div>
+          <button class="btn btn-xs btn-red" id="del-${key}">Delete</button></div>`;
+        listDiv.appendChild(card);
+        document.getElementById(`del-${key}`).onclick = () => remove(ref(db, `quizzes/${currentQuizCode}/questions/${key}`));
+        index++;
+      }
+    });
+  }
+
+  window.generateQuiz = function() {
+    const title = document.getElementById('qi-title').value.trim() || "Untitled Quiz";
+    const time = parseInt(document.getElementById('qi-time').value) || 30;
+    const pass = parseInt(document.getElementById('qi-pass').value) || 50;
+    const ac = document.getElementById('qi-ac').value;
+    if (questionsList.length === 0) { showNotif("Pehle question add karein!"); return; }
+    quizSettings = { title, time, pass, ac, status: "created" };
+    update(ref(db, `quizzes/${currentQuizCode}/settings`), quizSettings).then(() => {
+      document.getElementById('link-card').classList.remove('hidden');
+      showNotif("Quiz Settings Saved!");
+    });
+  }
+
+  window.copyCode = function() {
+    navigator.clipboard.writeText(currentQuizCode);
+    showNotif("Code Copied!");
+  }
+
+  window.startQuiz = function() {
+    update(ref(db, `quizzes/${currentQuizCode}/settings`), { status: "live" }).then(() => {
+      document.getElementById('btn-start').classList.add('hidden');
+      document.getElementById('btn-force').classList.remove('hidden');
+      showNotif("🚀 Quiz Live Ho Gayi!");
+    });
+  }
+
+  window.forceSubmitAll = function() {
+    update(ref(db, `quizzes/${currentQuizCode}/settings`), { status: "ended" }).then(() => {
+      showNotif("Force Submit ho gaya!");
+    });
+  }
+
+  // ===== TEACHER LIVEKIT =====
+  async function startLiveKitTeacherRoom() {
+    const cfg = getLKConfig();
+    if (!cfg.url || !cfg.apiKey || !cfg.secret) {
+      console.warn("LiveKit config set nahi hai, Monitor tab mein video nahi aayega.");
+      return;
+    }
+    try {
+      const room = new LiveKit.Room({ adaptiveStream: true, dynacast: true });
+      livekitRoom = room;
+
+      room.on(LiveKit.RoomEvent.TrackSubscribed, (track, pub, participant) => {
+        if (track.kind === LiveKit.Track.Kind.Video) {
+          let container = document.getElementById(`live-card-${participant.identity}`);
+          if (!container) {
+            container = document.createElement('div');
+            container.id = `live-card-${participant.identity}`;
+            container.style.cssText = 'background:#1e293b;border-radius:10px;overflow:hidden;border:2px solid #16a34a;position:relative;height:180px;';
+            const el = track.attach();
+            el.style.cssText = 'width:100%;height:140px;object-fit:cover;display:block;';
+            const nameTag = document.createElement('div');
+            nameTag.style.cssText = 'font-size:11px;color:#e2e8f0;padding:5px;background:#0f172a;text-align:center;';
+            nameTag.innerText = participant.metadata || participant.identity;
+            container.appendChild(el); container.appendChild(nameTag);
+            const grid = document.getElementById('teacher-video-grid');
+            const placeholder = grid.querySelector('[data-placeholder]');
+            if (placeholder) placeholder.remove();
+            grid.appendChild(container);
+          }
+        }
+      });
+
+      room.on(LiveKit.RoomEvent.TrackUnsubscribed, (track, pub, participant) => {
+        const el = document.getElementById(`live-card-${participant.identity}`);
+        if (el) el.remove();
+      });
+
+      const roomName = "quiz-" + currentQuizCode;
+      const token = await generateLiveKitToken("teacher-" + currentUser.id, roomName, false);
+      if (!token) return;
+      await room.connect(cfg.url, token);
+      console.log("Teacher LiveKit connected!");
+    } catch(e) {
+      console.error("LiveKit teacher error:", e);
+    }
+  }
+
+  function listenToLiveMonitor() {
+    startLiveKitTeacherRoom();
+    onValue(ref(db, `quizzes/${currentQuizCode}/students`), snap => {
+      if (!snap.exists()) return;
+      const students = snap.val();
+      let html = ""; let cJoin=0, cLive=0, cDone=0, cCheat=0;
+      for (let id in students) {
+        const s = students[id]; cJoin++;
+        let badge = `<span class="badge b-gray">Joined</span>`;
+        if (s.status === 'started') { badge = `<span class="badge b-green">Quiz Mein</span>`; cLive++; }
+        if (s.status === 'submitted') {
+          badge = s.reason === 'cheating' ? `<span class="badge b-red">Cheating 🚨</span>` : `<span class="badge b-blue">Submit</span>`;
+          if (s.reason === 'cheating') cCheat++; else cDone++;
+        }
+        html += `<tr><td><strong>${s.name}</strong></td><td>${id}</td><td>${s.joinTime||'--'}</td><td>${badge}</td><td><div class="prog-bar"><div class="prog-fill" style="width:${s.progress||0}%"></div></div></td><td>${s.score??'--'}</td></tr>`;
+      }
+      document.getElementById('ms-join').innerText = cJoin;
+      document.getElementById('ms-live').innerText = cLive;
+      document.getElementById('ms-done').innerText = cDone;
+      document.getElementById('ms-cheat').innerText = cCheat;
+      if (html) document.getElementById('mon-body').innerHTML = html;
+    });
+
+    // Results listener
+    onValue(ref(db, `quizzes/${currentQuizCode}/students`), snap => {
+      if (!snap.exists()) return;
+      const students = snap.val();
+      let html = "";
+      for (let id in students) {
+        const s = students[id];
+        if (s.status !== 'submitted') continue;
+        const passedBadge = s.passed ? `<span class="badge b-green">Pass ✅</span>` : `<span class="badge b-red">Fail ❌</span>`;
+        html += `<tr><td>${s.name}</td><td>${id}</td><td>${s.score??0}/${s.totalMarks??0}</td><td>${s.percentage??0}%</td><td>${passedBadge}</td><td>${s.reason||'--'}</td><td>${s.submitTime||'--'}</td></tr>`;
+      }
+      if (html) document.getElementById('res-body').innerHTML = html;
+    });
+  }
+
+  // ===== STUDENT JOIN =====
+  function joinQuizAsStudent() {
+    document.getElementById('pg-login').classList.add('hidden');
+    document.getElementById('pg-student').classList.remove('hidden');
+    document.getElementById('s-info-bar').innerText = `${currentUser.name} (${currentUser.id})`;
+
+    // ---- FIX #1: Pehle questions load karo, phir quiz status check karo ----
+    // Questions load hone par flag lagao
+    window._questionsLoaded = false;
+
+    onValue(ref(db, `quizzes/${currentQuizCode}/questions`), snap => {
+      if (snap.exists()) {
+        questionsList = Object.values(snap.val());
+        window._questionsLoaded = true;
+        dbg(`✅ ${questionsList.length} questions load ho gaye`);
+        // Agar quiz already live thi aur hum wait kar rahe the
+        if (window._pendingQuizStart && !window._studentQuizActive) {
+          window._studentQuizActive = true;
+          window._pendingQuizStart = false;
+          startActualQuizForStudent();
+        }
+      }
+    });
+
+    onValue(ref(db, `quizzes/${currentQuizCode}/settings`), snap => {
+      if (!snap.exists()) return;
+      quizSettings = snap.val();
+      document.getElementById('sp-myinfo').innerText = `Quiz: ${quizSettings.title} | Code: ${currentQuizCode}`;
+
+      if (quizSettings.status === 'live' && !window._studentQuizActive) {
+        if (window._questionsLoaded) {
+          // Questions ready hain, foran shuru karo
+          window._studentQuizActive = true;
+          startActualQuizForStudent();
+        } else {
+          // Questions abhi load nahi hue, flag lagao
+          window._pendingQuizStart = true;
+          dbg("⏳ Questions load ho rahi hain, please wait...");
+        }
+      } else if (quizSettings.status === 'ended' && window._studentQuizActive) {
+        window.submitQuiz('timeup');
+      }
+    });
+
+    update(ref(db, `quizzes/${currentQuizCode}/students/${currentUser.id}`), {
+      name: currentUser.name, id: currentUser.id, status: "started",
+      joinTime: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), progress: 0
+    });
+
+    startLiveKitStudentStream();
+  }
+
+  // ===== STUDENT LIVEKIT =====
+  async function startLiveKitStudentStream() {
+    const cfg = getLKConfig();
+    if (!cfg.url || !cfg.apiKey || !cfg.secret) {
+      dbg("⚠️ LiveKit config nahi mila. Teacher ko 'LiveKit Setup' tab mein config set karni hogi.");
+      dbg("📝 Camera proctoring disable hai, lekin quiz normal chalegi.");
+      return;
+    }
+
+    try {
+      dbg("LiveKit Cloud connect ho raha hai...");
+      const room = new LiveKit.Room();
+      livekitRoom = room;
+
+      const roomName = "quiz-" + currentQuizCode;
+      const identity = "student-" + currentUser.id;
+
+      // ---- FIX #2: Real JWT token generate kar rahe hain ----
+      const token = await generateLiveKitToken(identity, roomName, true);
+      if (!token) {
+        dbg("❌ Token generate nahi hua. LiveKit Setup check karein.");
+        return;
+      }
+
+      await room.connect(cfg.url, token);
+      dbg("✅ LiveKit Cloud se connect ho gaya!");
+
+      await room.localParticipant.setCameraEnabled(true);
+      dbg("🎥 Camera on hai! Streaming shuru ho gayi.");
+
+      // Camera preview dikhao
+      const videoTracks = Array.from(room.localParticipant.videoTrackPublications.values());
+      if (videoTracks.length > 0 && videoTracks[0].track) {
+        const localEl = videoTracks[0].track.attach();
+        localEl.style.cssText = "width:100%;height:100%;object-fit:cover;";
+        const c1 = document.getElementById('student-video-container');
+        c1.innerHTML = "";
+        c1.appendChild(localEl);
+
+        const localEl2 = videoTracks[0].track.attach();
+        localEl2.style.cssText = "width:100%;height:100%;object-fit:cover;";
+        document.getElementById('student-video-container-quiz').innerHTML = "";
+        document.getElementById('student-video-container-quiz').appendChild(localEl2);
+      }
+    } catch(err) {
+      dbg("⚠️ Camera/LiveKit Error: " + err.message);
+      console.error(err);
+    }
+  }
+
+  // ===== QUIZ FLOW =====
+  function startActualQuizForStudent() {
+    dbg(`🚀 Quiz shuru! ${questionsList.length} questions hain.`);
+    document.getElementById('sp-wait').classList.add('hidden');
+    document.getElementById('sp-quiz').classList.remove('hidden');
+    currentQuestionIndex = 0;
+    renderStudentQuestion();
+    startStudentTimer(quizSettings.time * 60);
+
+    if (quizSettings.ac === 'on') {
+      document.addEventListener('visibilitychange', handleCheatDetection);
+      window.addEventListener('blur', handleCheatDetection);
+    }
+  }
+
+  function renderStudentQuestion() {
+    if (questionsList.length === 0) {
+      document.getElementById('sp-qtxt').innerText = "Questions load ho rahi hain...";
+      return;
+    }
+    const q = questionsList[currentQuestionIndex];
+    document.getElementById('sp-qnum').innerText = `Sawal ${currentQuestionIndex + 1} / ${questionsList.length}`;
+    document.getElementById('sp-qtxt').innerText = q.txt;
+
+    const optsDiv = document.getElementById('sp-opts');
+    optsDiv.innerHTML = ['a','b','c','d'].map(opt => `
+      <div class="opt-row ${studentAnswers[currentQuestionIndex]===opt?'sel':''}" onclick="selectOpt('${opt}')">
+        <input type="radio" name="opts" ${studentAnswers[currentQuestionIndex]===opt?'checked':''}/>
+        <label>${opt.toUpperCase()}) ${q[opt]}</label>
+      </div>
+    `).join('');
+
+    const progPct = Math.round((Object.keys(studentAnswers).length / questionsList.length) * 100) || 0;
+    document.getElementById('sp-prog').style.width = progPct + "%";
+    update(ref(db, `quizzes/${currentQuizCode}/students/${currentUser.id}`), { progress: progPct });
+
+    document.getElementById('sp-prev').style.display = currentQuestionIndex > 0 ? 'inline-flex' : 'none';
+    if (currentQuestionIndex === questionsList.length - 1) {
+      document.getElementById('sp-next').classList.add('hidden');
+      document.getElementById('sp-sub').classList.remove('hidden');
+    } else {
+      document.getElementById('sp-next').classList.remove('hidden');
+      document.getElementById('sp-sub').classList.add('hidden');
+    }
+  }
+
+  window.selectOpt = function(optCode) {
+    studentAnswers[currentQuestionIndex] = optCode;
+    renderStudentQuestion();
+  }
+  window.nextQ = function() { if (currentQuestionIndex < questionsList.length - 1) { currentQuestionIndex++; renderStudentQuestion(); } }
+  window.prevQ = function() { if (currentQuestionIndex > 0) { currentQuestionIndex--; renderStudentQuestion(); } }
+
+  function startStudentTimer(secs) {
+    clearInterval(quizTimerInterval);
+    quizTimerInterval = setInterval(() => {
+      secs--;
+      if (secs <= 0) { clearInterval(quizTimerInterval); window.submitQuiz('timeup'); }
+      else {
+        let m = Math.floor(secs/60), s = secs%60;
+        const t = `${m}:${s<10?'0'+s:s}`;
+        document.getElementById('s-timer').innerText = t;
+        const t2 = document.getElementById('sp-timer2');
+        if (t2) t2.innerText = t;
+      }
+    }, 1000);
+  }
+
+  window.submitQuiz = function(reason='khud') {
+    clearInterval(quizTimerInterval);
+    if (livekitRoom) livekitRoom.disconnect();
+    document.removeEventListener('visibilitychange', handleCheatDetection);
+    window.removeEventListener('blur', handleCheatDetection);
+
+    let totalMarks=0, obtainedScore=0, rightCount=0, wrongCount=0, skippedCount=0;
+    questionsList.forEach((q, idx) => {
+      totalMarks += q.marks;
+      const ans = studentAnswers[idx];
+      if (!ans) skippedCount++;
+      else if (ans === q.ans) { rightCount++; obtainedScore += q.marks; }
+      else wrongCount++;
+    });
+
+    const pct = Math.round((obtainedScore/totalMarks)*100) || 0;
+    const passed = pct >= (quizSettings?.pass || 50);
+
+    const report = {
+      name: currentUser.name, id: currentUser.id, status: "submitted",
+      score: Number(obtainedScore), totalMarks: Number(totalMarks),
+      percentage: Number(pct), passed: Boolean(passed),
+      reason, submitTime: new Date().toLocaleTimeString()
+    };
+
+    localStorage.setItem("quiz_submitted_" + currentQuizCode, "true");
+
+    update(ref(db, `quizzes/${currentQuizCode}/students/${currentUser.id}`), report).then(() => {
+      document.getElementById('sp-quiz').classList.add('hidden');
+      document.getElementById('sp-result').classList.remove('hidden');
+      document.getElementById('sr-score').innerText = `${obtainedScore} / ${totalMarks}`;
+      document.getElementById('sr-pct').innerText = pct + "%";
+      document.getElementById('sr-c').innerText = rightCount;
+      document.getElementById('sr-w').innerText = wrongCount;
+      document.getElementById('sr-s').innerText = skippedCount;
+      document.getElementById('sr-pass').innerText = passed ? "Mubarak Ho! Aap Pass Hain 🎉" : "Afsoas! Aap Fail Ho Gaye ❌";
+      document.getElementById('sr-pass').style.color = passed ? "#15803d" : "#dc2626";
+      if (reason === 'cheating') document.getElementById('cheat-modal').classList.add('show');
+    });
+  }
+
+  function handleCheatDetection() {
+    if (document.hidden || !document.hasFocus()) window.submitQuiz('cheating');
+  }
+
+  window.exportCSV = function() {
+    get(ref(db, `quizzes/${currentQuizCode}/students`)).then(snap => {
+      if (!snap.exists()) { alert("Koi data nahi!"); return; }
+      const rows = [["Naam","Roll No","Score","TotalMarks","Percentage","Passed","Reason","Time"]];
+      const students = snap.val();
+      for (let id in students) {
+        const s = students[id];
+        if (s.status !== 'submitted') continue;
+        rows.push([s.name, id, s.score, s.totalMarks, s.percentage+"%", s.passed?"Pass":"Fail", s.reason, s.submitTime]);
+      }
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], {type:"text/csv"});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `quiz_results_${currentQuizCode}.csv`;
+      a.click();
+    });
+  }
+</script>
+</body>
+</html>
